@@ -1,1 +1,1637 @@
 projet famillyplan
+
+================================================
+FILE: README.md
+================================================
+<div align="center">
+<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+</div>
+
+# Run and deploy your AI Studio app
+
+This contains everything you need to run your app locally.
+
+View your app in AI Studio: https://ai.studio/apps/drive/1VxzSI4WMRn1ObX0wbabQFDTcjzJn-Hu4
+
+## Run Locally
+
+**Prerequisites:**  Node.js
+
+
+1. Install dependencies:
+   `npm install`
+2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
+3. Run the app:
+   `npm run dev`
+
+
+
+================================================
+FILE: constants.ts
+================================================
+
+import { Transaction, TransactionType, AccountClass, Asset, Member, BudgetItem, Project, Proposal, ChartOfAccountItem, InternalDebt } from './types';
+
+export const CURRENT_FAMILY_NAME = "Famille Martin";
+
+// --- Plan Comptable Familial Standardisé ---
+export const FAMILY_PLAN_COMPTABLE: ChartOfAccountItem[] = [
+  // Classe 7 : Revenus (Produits)
+  { code: '701', label: 'Salaires & Primes', class: AccountClass.PRODUITS, defaultType: TransactionType.REVENUE, isActive: true, isDefault: true },
+  { code: '702', label: 'Revenus Financiers / Dividendes', class: AccountClass.PRODUITS, defaultType: TransactionType.REVENUE, isActive: true },
+  { code: '703', label: 'Allocations & Aides (CAF)', class: AccountClass.PRODUITS, defaultType: TransactionType.REVENUE, isActive: true },
+  { code: '704', label: 'Revenus Locatifs', class: AccountClass.PRODUITS, defaultType: TransactionType.REVENUE, isActive: true },
+  { code: '705', label: 'Cadeaux & Ventes d\'objets', class: AccountClass.PRODUITS, defaultType: TransactionType.REVENUE, isActive: true },
+  { code: '706', label: 'Revenus Auto-Entrepreneur', class: AccountClass.PRODUITS, defaultType: TransactionType.REVENUE, isActive: true, isCustom: true },
+  { code: '707', label: 'Pensions & Rentes', class: AccountClass.PRODUITS, defaultType: TransactionType.REVENUE, isActive: true },
+
+  // Classe 6 : Dépenses (Charges)
+  { code: '601', label: 'Alimentation & Supermarché', class: AccountClass.CHARGES, defaultType: TransactionType.EXPENSE, isActive: true, isDefault: true },
+  { code: '602', label: 'Logement (Loyer, Eau, Elec)', class: AccountClass.CHARGES, defaultType: TransactionType.EXPENSE, isActive: true, isDefault: true },
+  { code: '603', label: 'Transport & Véhicule', class: AccountClass.CHARGES, defaultType: TransactionType.EXPENSE, isActive: true },
+  { code: '604', label: 'Santé & Assurances', class: AccountClass.CHARGES, defaultType: TransactionType.EXPENSE, isActive: true },
+  { code: '605', label: 'Éducation & Scolarité', class: AccountClass.CHARGES, defaultType: TransactionType.EXPENSE, isActive: true },
+  { code: '606', label: 'Loisirs & Vacances', class: AccountClass.CHARGES, defaultType: TransactionType.EXPENSE, isActive: true },
+  { code: '607', label: 'Shopping & Vêtements', class: AccountClass.CHARGES, defaultType: TransactionType.EXPENSE, isActive: true },
+  { code: '608', label: 'Impôts & Taxes', class: AccountClass.CHARGES, defaultType: TransactionType.EXPENSE, isActive: true },
+  
+  // Classe 2 : Investissements (Immobilisations)
+  { code: '201', label: 'Achat Immobilier', class: AccountClass.IMMOBILISATIONS, defaultType: TransactionType.ASSET_ACQUISITION, isActive: true, isDefault: true },
+  { code: '202', label: 'Achat Véhicule', class: AccountClass.IMMOBILISATIONS, defaultType: TransactionType.ASSET_ACQUISITION, isActive: true },
+  { code: '203', label: 'Placements Financiers', class: AccountClass.IMMOBILISATIONS, defaultType: TransactionType.ASSET_ACQUISITION, isActive: true },
+
+  // Classe 4 : Dettes
+  { code: '401', label: 'Remboursement Emprunt', class: AccountClass.TIERS, defaultType: TransactionType.DEBT_PAYMENT, isActive: true, isDefault: true },
+];
+
+export const MOCK_MEMBERS: Member[] = [
+  { 
+    id: '1', 
+    name: 'Alice Martin', 
+    role: 'ADMIN',
+    email: 'alice@famille-martin.com',
+    phone: '06 12 34 56 78',
+    bio: 'Gestionnaire principale de la comptabilité familiale.',
+    personalGoals: [
+      { id: 'pg1', title: 'Épargne Retraite', targetAmount: 50000, currentAmount: 12500, deadline: '2030-01-01' }
+    ],
+    preferences: { emailNotifications: true, appNotifications: true }
+  },
+  { 
+    id: '2', 
+    name: 'Bob Martin', 
+    role: 'FINANCE_MANAGER',
+    email: 'bob@famille-martin.com',
+    personalGoals: [],
+    preferences: { emailNotifications: false, appNotifications: true }
+  },
+  { 
+    id: '3', 
+    name: 'Charlie Martin', 
+    role: 'CONTRIBUTOR',
+    personalGoals: [],
+    preferences: { emailNotifications: false, appNotifications: false }
+  },
+];
+
+export const MOCK_ASSETS: Asset[] = [
+  {
+    id: 'a1',
+    name: 'Maison Principale',
+    type: 'REAL_ESTATE',
+    value: 450000,
+    acquisitionDate: '2015-06-15',
+    description: 'Résidence principale à Lyon'
+  },
+  {
+    id: 'a2',
+    name: 'Tesla Model Y',
+    type: 'VEHICLE',
+    value: 42000,
+    acquisitionDate: '2023-01-20',
+  },
+  {
+    id: 'a3',
+    name: 'PEA',
+    type: 'FINANCIAL',
+    value: 25000,
+    acquisitionDate: '2020-03-01',
+  }
+];
+
+export const MOCK_BUDGET: BudgetItem[] = [
+  { category: 'Alimentation & Supermarché', planned: 800, actual: 650, period: '2023-10' },
+  { category: 'Logement (Loyer, Eau, Elec)', planned: 1200, actual: 1200, period: '2023-10' },
+  { category: 'Transport & Véhicule', planned: 300, actual: 420, period: '2023-10' },
+  { category: 'Loisirs & Vacances', planned: 400, actual: 150, period: '2023-10' },
+  { category: 'Santé & Assurances', planned: 100, actual: 45, period: '2023-10' },
+];
+
+export const MOCK_TRANSACTIONS: Transaction[] = [
+  {
+    id: 't1',
+    date: '2023-10-25',
+    label: 'Salaire Alice',
+    amount: 3500,
+    type: TransactionType.REVENUE,
+    category: 'Salaires & Primes',
+    accountClass: AccountClass.PRODUITS,
+    memberId: '1'
+  },
+  {
+    id: 't2',
+    date: '2023-10-26',
+    label: 'Courses Carrefour',
+    amount: 145.50,
+    type: TransactionType.EXPENSE,
+    category: 'Alimentation & Supermarché',
+    accountClass: AccountClass.CHARGES,
+    memberId: '2'
+  },
+  {
+    id: 't3',
+    date: '2023-10-27',
+    label: 'Remboursement Prêt Immo',
+    amount: 1100,
+    type: TransactionType.EXPENSE, // Cash out
+    category: 'Remboursement Emprunt',
+    accountClass: AccountClass.TIERS, // Reduces debt
+    memberId: '1'
+  },
+  {
+    id: 't4',
+    date: '2023-10-28',
+    label: 'Freelance Bob',
+    amount: 1200,
+    type: TransactionType.REVENUE,
+    category: 'Revenus Auto-Entrepreneur',
+    accountClass: AccountClass.PRODUITS,
+    memberId: '2'
+  },
+  {
+    id: 't5',
+    date: '2023-10-29',
+    label: 'Essence',
+    amount: 65,
+    type: TransactionType.EXPENSE,
+    category: 'Transport & Véhicule',
+    accountClass: AccountClass.CHARGES,
+    memberId: '2'
+  },
+];
+
+export const MOCK_PROJECTS: Project[] = [
+  {
+    id: 'p1',
+    name: 'Voyage Japon 2024',
+    targetAmount: 8000,
+    savedAmount: 3200,
+    deadline: '2024-06-01',
+    status: 'IN_PROGRESS',
+    description: 'Voyage familial de 3 semaines.',
+    fundingType: 'VIRTUAL',
+    tasks: [
+      { id: 't1', label: 'Réserver billets avion', isDone: false },
+      { id: 't2', label: 'Lister hôtels', isDone: true, assigneeId: '1' }
+    ],
+    documents: [
+      { id: 'd1', name: 'Devis Agence.pdf', type: 'PDF', url: '#', uploadDate: '2023-09-15' }
+    ]
+  },
+  {
+    id: 'p2',
+    name: 'Travaux Cuisine',
+    targetAmount: 15000,
+    savedAmount: 15000,
+    deadline: '2023-12-01',
+    status: 'COMPLETED',
+    fundingType: 'REAL',
+    tasks: [],
+    documents: []
+  }
+];
+
+export const MOCK_PROPOSALS: Proposal[] = [
+  {
+    id: 'prop1',
+    title: 'Achat Appartement Locatif',
+    description: 'Opportunité d\'acheter un studio à rénover au centre-ville pour 90k€.',
+    createdBy: '1',
+    createdAt: '2023-10-20',
+    deadline: '2023-11-01',
+    status: 'OPEN',
+    impactAmount: 90000,
+    votes: [
+      { memberId: '1', option: 'YES', comment: 'Bon rendement potentiel' }
+    ]
+  },
+  {
+    id: 'prop2',
+    title: 'Augmentation argent de poche Charlie',
+    description: 'Passer de 30€ à 50€ par mois.',
+    createdBy: '3',
+    createdAt: '2023-10-15',
+    deadline: '2023-10-25',
+    status: 'REJECTED',
+    impactAmount: 20,
+    votes: [
+      { memberId: '1', option: 'NO', comment: 'Résultats scolaires insuffisants' },
+      { memberId: '2', option: 'YES' }
+    ]
+  }
+];
+
+export const MOCK_INTERNAL_DEBTS: InternalDebt[] = [
+  {
+    id: 'id1',
+    debtorId: '2', // Bob
+    creditorId: '1', // Alice
+    amount: 500,
+    startDate: '2023-09-15',
+    expectedRepaymentDate: '2023-12-15',
+    status: 'PENDING',
+    description: 'Avance pour réparation voiture'
+  },
+  {
+    id: 'id2',
+    debtorId: '3', // Charlie
+    creditorId: '1', // Alice
+    amount: 50,
+    startDate: '2023-10-01',
+    status: 'PENDING',
+    description: 'Avance argent de poche'
+  }
+];
+
+
+
+================================================
+FILE: index.html
+================================================
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Financy</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+      body {
+        font-family: 'Poppins', sans-serif;
+        background-color: #f8fafc;
+      }
+    </style>
+  <script type="importmap">
+{
+  "imports": {
+    "react/": "https://aistudiocdn.com/react@^19.2.0/",
+    "react": "https://aistudiocdn.com/react@^19.2.0",
+    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.0/",
+    "lucide-react": "https://aistudiocdn.com/lucide-react@^0.555.0",
+    "recharts": "https://aistudiocdn.com/recharts@^3.5.0",
+    "@google/genai": "https://aistudiocdn.com/@google/genai@^1.30.0"
+  }
+}
+</script>
+</head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
+
+
+================================================
+FILE: index.tsx
+================================================
+import React from 'react';
+import ReactDOM from 'react-dom/client';
+import App from './App';
+
+const rootElement = document.getElementById('root');
+if (!rootElement) {
+  throw new Error("Could not find root element to mount to");
+}
+
+const root = ReactDOM.createRoot(rootElement);
+root.render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>
+);
+
+
+
+================================================
+FILE: metadata.json
+================================================
+{
+  "name": "Financy",
+  "description": "A comprehensive platform for family finance management, accounting, assets tracking, and governance.",
+  "requestFramePermissions": [
+    "microphone"
+  ]
+}
+
+
+================================================
+FILE: package.json
+================================================
+{
+  "name": "financy",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "lucide-react": "^0.555.0",
+    "recharts": "^3.5.0",
+    "@google/genai": "^1.30.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.14.0",
+    "@vitejs/plugin-react": "^5.0.0",
+    "typescript": "~5.8.2",
+    "vite": "^6.2.0"
+  }
+}
+
+
+
+================================================
+FILE: tsconfig.json
+================================================
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "experimentalDecorators": true,
+    "useDefineForClassFields": false,
+    "module": "ESNext",
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "skipLibCheck": true,
+    "types": [
+      "node"
+    ],
+    "moduleResolution": "bundler",
+    "isolatedModules": true,
+    "moduleDetection": "force",
+    "allowJs": true,
+    "jsx": "react-jsx",
+    "paths": {
+      "@/*": [
+        "./*"
+      ]
+    },
+    "allowImportingTsExtensions": true,
+    "noEmit": true
+  }
+}
+
+
+================================================
+FILE: types.ts
+================================================
+
+export type Currency = 'EUR' | 'USD' | 'XOF' | 'CHF';
+
+export enum TransactionType {
+  REVENUE = 'REVENUE', // Classe 7
+  EXPENSE = 'EXPENSE', // Classe 6
+  TRANSFER = 'TRANSFER', // Virement interne (Classe 5)
+  DEBT_PAYMENT = 'DEBT_PAYMENT', // Remboursement dette (Classe 4/1)
+  ASSET_ACQUISITION = 'ASSET_ACQUISITION', // Achat patrimoine (Classe 2)
+  ASSET_SALE = 'ASSET_SALE', // Vente patrimoine
+}
+
+export enum AccountClass {
+  CAPITAUX = 1,      // Capitaux propres, emprunts long terme
+  IMMOBILISATIONS = 2, // Actifs durables
+  STOCKS = 3,        // Stocks (optionnel)
+  TIERS = 4,         // Créances et Dettes court terme
+  TRESORERIE = 5,    // Banque, Caisse
+  CHARGES = 6,       // Dépenses
+  PRODUITS = 7,      // Revenus
+}
+
+export interface ChartOfAccountItem {
+  code: string;
+  label: string;
+  class: AccountClass;
+  defaultType: TransactionType;
+  isActive: boolean;
+  isCustom?: boolean; // Indicates if the account was added by the user
+  isDefault?: boolean; // Indicates if this is the primary account for this type
+}
+
+export interface Transaction {
+  id: string;
+  date: string;
+  label: string;
+  amount: number;
+  type: TransactionType;
+  category: string; // Ex: Alimentation, Salaire (Linked to ChartOfAccountItem.label)
+  subCategory?: string;
+  accountClass: AccountClass;
+  memberId: string; // Qui a fait la dépense
+  projectId?: string; // Linked Project ID
+  proofUrl?: string; // Photo du ticket
+  notes?: string;
+}
+
+export interface Asset {
+  id: string;
+  name: string;
+  type: 'REAL_ESTATE' | 'VEHICLE' | 'FINANCIAL' | 'VALUABLE' | 'EQUIPMENT';
+  value: number;
+  acquisitionDate: string;
+  description?: string;
+  ownerId?: string; // Si appartient à un membre spécifique
+}
+
+export interface Liability {
+  id: string;
+  name: string; // Ex: Prêt Immo
+  totalAmount: number;
+  remainingAmount: number;
+  monthlyPayment: number;
+  interestRate: number;
+  endDate: string;
+  creditor: string; // Banque X, Oncle Y
+}
+
+export interface InternalDebt {
+  id: string;
+  debtorId: string; // Member who owes money
+  creditorId: string; // Member who lent money
+  amount: number;
+  startDate: string;
+  expectedRepaymentDate?: string;
+  status: 'PENDING' | 'PAID' | 'PARTIAL';
+  description?: string;
+}
+
+export interface BudgetItem {
+  category: string;
+  planned: number;
+  actual: number; // Calculé dynamiquement
+  period: string; // "2023-10"
+}
+
+// --- Project Types (Enhanced) ---
+export interface ProjectTask {
+  id: string;
+  label: string;
+  isDone: boolean;
+  assigneeId?: string;
+}
+
+export interface ProjectDocument {
+  id: string;
+  name: string;
+  type: 'PDF' | 'IMAGE' | 'OTHER';
+  url: string; // Mock URL
+  uploadDate: string;
+}
+
+export interface Project {
+  id: string;
+  name: string; // Ex: "Mariage Alice", "Voyage Japon"
+  targetAmount: number;
+  savedAmount: number; // Argent mis de côté ou dépensé pour le projet
+  deadline: string;
+  status: 'IN_PROGRESS' | 'COMPLETED' | 'PAUSED';
+  description?: string;
+  fundingType: 'REAL' | 'VIRTUAL'; // REAL = Compte épargne dédié, VIRTUAL = Juste un suivi budgétaire
+  tasks: ProjectTask[];
+  documents: ProjectDocument[];
+}
+
+// --- Personal Profile Types ---
+export interface PersonalGoal {
+  id: string;
+  title: string;
+  targetAmount: number;
+  currentAmount: number;
+  deadline?: string;
+}
+
+export type Role = 'ADMIN' | 'FINANCE_MANAGER' | 'CONTRIBUTOR' | 'OBSERVER';
+
+export interface Member {
+  id: string;
+  name: string;
+  email?: string;
+  phone?: string;
+  role: Role;
+  avatarUrl?: string;
+  bio?: string;
+  personalGoals?: PersonalGoal[];
+  preferences?: {
+    emailNotifications: boolean;
+    appNotifications: boolean;
+  };
+}
+
+// --- Governance Types ---
+export type VoteOption = 'YES' | 'NO' | 'ABSTAIN';
+
+export interface Vote {
+  memberId: string;
+  option: VoteOption;
+  comment?: string;
+}
+
+export interface Proposal {
+  id: string;
+  title: string;
+  description: string;
+  createdBy: string; // memberId
+  createdAt: string;
+  deadline: string;
+  status: 'OPEN' | 'APPROVED' | 'REJECTED';
+  votes: Vote[];
+  impactAmount?: number; // Si la décision implique une dépense
+}
+
+export interface FamilySettings {
+  name: string;
+  currency: Currency;
+  fiscalYearStart: string; // "01-01"
+}
+
+// --- Reporting Interfaces ---
+export interface FinancialSummary {
+  totalAssets: number;
+  totalLiabilities: number;
+  netWorth: number;
+  monthlyIncome: number;
+  monthlyExpenses: number;
+  cashflow: number;
+}
+// --- Subscription Type ---
+export type SubscriptionFrequency = 'MONTHLY' | 'YEARLY' | 'WEEKLY';
+
+export interface Subscription {
+  id: string;
+  name: string; // Ex: Netflix, Loyer
+  amount: number;
+  frequency: SubscriptionFrequency;
+  nextPaymentDate: string;
+  category: string; // Linked to Plan Comptable
+  isActive: boolean;
+  logoUrl?: string;
+}
+
+
+
+================================================
+FILE: vite.config.ts
+================================================
+import path from 'path';
+import { defineConfig, loadEnv } from 'vite';
+import react from '@vitejs/plugin-react';
+
+export default defineConfig(({ mode }) => {
+    const env = loadEnv(mode, '.', '');
+    return {
+      server: {
+        port: 3000,
+        host: '0.0.0.0',
+      },
+      plugins: [react()],
+      define: {
+        'process.env.API_KEY': JSON.stringify(env.GEMINI_API_KEY),
+        'process.env.GEMINI_API_KEY': JSON.stringify(env.GEMINI_API_KEY)
+      },
+      resolve: {
+        alias: {
+          '@': path.resolve(__dirname, '.'),
+        }
+      }
+    };
+});
+
+
+
+================================================
+FILE: components/AssistantChat.tsx
+================================================
+
+import React, { useState, useRef, useEffect } from 'react';
+import { MessageCircle, X, Send, Bot, User, Sparkles, Loader2 } from 'lucide-react';
+import { useFamily } from '../context/FamilyContext';
+import { GoogleGenAI, Type } from "@google/genai";
+import { TransactionType, AccountClass, Transaction, InternalDebt } from '../types';
+
+// Initialize Gemini Client
+const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+
+interface Message {
+  id: string;
+  role: 'user' | 'model' | 'system';
+  content: string;
+  isToolCall?: boolean;
+}
+
+const AssistantChat: React.FC = () => {
+  const [isOpen, setIsOpen] = useState(false);
+  const [input, setInput] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [messages, setMessages] = useState<Message[]>([
+    { id: '1', role: 'model', content: "Bonjour ! Je suis l'assistant comptable de la famille. Je peux enregistrer vos dépenses, vos dettes entre proches ou répondre à vos questions financières." }
+  ]);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  // Access Context Actions
+  const { 
+    addTransaction, 
+    addInternalDebt,
+    chartOfAccounts, 
+    members, 
+    currentUser,
+    getFinancialSummary, 
+    budget,
+    internalDebts
+  } = useFamily();
+
+  // Scroll to bottom
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, isOpen]);
+
+  // --- 1. Define Tools (Function Declarations) ---
+  const validCategories = chartOfAccounts.filter(c => c.isActive).map(c => c.label).join(', ');
+  const validMembers = members.map(m => m.name).join(', ');
+
+  const tools = [
+    {
+      functionDeclarations: [
+        {
+          name: "add_transaction",
+          description: "Enregistre une nouvelle dépense ou un revenu dans la comptabilité.",
+          parameters: {
+            type: Type.OBJECT,
+            properties: {
+              label: { type: Type.STRING, description: "Libellé de l'opération (ex: Courses Leclerc, Salaire)" },
+              amount: { type: Type.NUMBER, description: "Montant de l'opération en Euros" },
+              type: { type: Type.STRING, description: "Type: EXPENSE (Dépense) ou REVENUE (Revenu)", enum: ["EXPENSE", "REVENUE"] },
+              category: { type: Type.STRING, description: `La catégorie comptable la plus proche parmi : ${validCategories}` },
+              memberName: { type: Type.STRING, description: `Le membre de la famille concerné (par défaut celui qui parle) parmi : ${validMembers}` },
+              date: { type: Type.STRING, description: "Date au format YYYY-MM-DD. Si 'hier' ou 'aujourd'hui', calculer la date." }
+            },
+            required: ["label", "amount", "type", "category"]
+          }
+        },
+        {
+          name: "add_internal_debt",
+          description: "Enregistre une dette ou un prêt d'argent entre deux membres de la famille.",
+          parameters: {
+            type: Type.OBJECT,
+            properties: {
+              creditorName: { type: Type.STRING, description: `Le nom de celui qui a AVANCÉ/PRÊTÉ l'argent (Créancier). Si l'utilisateur dit 'J'ai prêté', c'est ${currentUser.name}.` },
+              debtorName: { type: Type.STRING, description: `Le nom de celui qui DOIT l'argent (Débiteur).` },
+              amount: { type: Type.NUMBER, description: "Montant de la dette." },
+              description: { type: Type.STRING, description: "Le motif du prêt (ex: Resto, Cinéma)." },
+              date: { type: Type.STRING, description: "Date du prêt YYYY-MM-DD (défaut: aujourd'hui)." }
+            },
+            required: ["creditorName", "debtorName", "amount"]
+          }
+        },
+        {
+          name: "get_financial_summary",
+          description: "Récupère le résumé financier actuel (Patrimoine net, Trésorerie, Dépenses du mois).",
+          parameters: { type: Type.OBJECT, properties: {} } // No params needed
+        },
+        {
+            name: "check_budget",
+            description: "Vérifie l'état du budget pour une catégorie donnée.",
+            parameters: {
+                type: Type.OBJECT,
+                properties: {
+                    category: { type: Type.STRING, description: "La catégorie à vérifier (ex: Alimentation)" }
+                },
+                required: ["category"]
+            }
+        }
+      ]
+    }
+  ];
+
+  // --- 2. Handle Sending Messages ---
+  const handleSend = async () => {
+    if (!input.trim()) return;
+
+    const userMessage: Message = { id: Date.now().toString(), role: 'user', content: input };
+    setMessages(prev => [...prev, userMessage]);
+    setInput('');
+    setIsLoading(true);
+
+    try {
+      // Prepare System Instruction with Context
+      const systemInstruction = `
+        Tu es l'assistant financier intelligent de la famille "Financy".
+        Ton ton est professionnel, bienveillant et concis.
+        Aujourd'hui nous sommes le ${new Date().toLocaleDateString()}.
+        L'utilisateur connecté est : ${currentUser.name}. S'il dit "J'ai payé" ou "J'ai prêté", cela concerne ${currentUser.name}.
+        
+        Règles importantes :
+        1. Pour une dépense externe (magasin, facture), utilise 'add_transaction'.
+        2. Pour un prêt entre deux personnes de la famille (ex: Alice prête à Bob), utilise 'add_internal_debt'.
+        3. Si la catégorie n'est pas claire, choisis la plus logique dans la liste fournie.
+        4. Réponds toujours en français.
+      `;
+
+      // Call Gemini Model
+      const chat = ai.chats.create({
+        model: "gemini-2.5-flash",
+        config: {
+            systemInstruction: systemInstruction,
+            tools: tools,
+        }
+      });
+
+      const response = await chat.sendMessage({ message: userMessage.content });
+      
+      // --- 3. Handle Tool Calls ---
+      const functionCalls = response.functionCalls;
+      
+      if (functionCalls && functionCalls.length > 0) {
+        for (const call of functionCalls) {
+          const { name, args } = call;
+          let functionResponseText = "";
+
+          if (name === "add_transaction") {
+             // Execute Logic locally
+             const accountItem = chartOfAccounts.find(c => c.label === args.category) || chartOfAccounts[0];
+             const member = members.find(m => m.name.toLowerCase().includes((args.memberName as string).toLowerCase())) || members[0];
+             
+             const newTx: Transaction = {
+                id: Math.random().toString(36).substr(2, 9),
+                date: (args.date as string) || new Date().toISOString().split('T')[0],
+                label: args.label as string,
+                amount: args.amount as number,
+                type: args.type as TransactionType,
+                category: args.category as string,
+                accountClass: accountItem.class, // Auto-link class
+                memberId: member.id,
+                notes: "Ajouté via Assistant IA"
+             };
+             
+             addTransaction(newTx);
+             functionResponseText = `✅ Opération enregistrée : ${newTx.label} de ${newTx.amount}€ (${newTx.category}) par ${member.name}.`;
+             
+             setMessages(prev => [...prev, { 
+                 id: Date.now().toString() + 'tool', 
+                 role: 'model', 
+                 content: functionResponseText,
+                 isToolCall: true
+             }]);
+
+          } else if (name === "add_internal_debt") {
+              const creditor = members.find(m => m.name.toLowerCase().includes((args.creditorName as string).toLowerCase()));
+              const debtor = members.find(m => m.name.toLowerCase().includes((args.debtorName as string).toLowerCase()));
+
+              if (creditor && debtor) {
+                  const newDebt: InternalDebt = {
+                      id: Math.random().toString(36).substr(2, 9),
+                      creditorId: creditor.id,
+                      debtorId: debtor.id,
+                      amount: args.amount as number,
+                      startDate: (args.date as string) || new Date().toISOString().split('T')[0],
+                      status: 'PENDING',
+                      description: (args.description as string) || 'Prêt via Assistant'
+                  };
+                  addInternalDebt(newDebt);
+                  functionResponseText = `🤝 Dette enregistrée : ${debtor.name} doit ${newDebt.amount}€ à ${creditor.name} (${newDebt.description}).`;
+              } else {
+                  functionResponseText = "⚠️ Je n'ai pas réussi à identifier les membres pour cette dette. Vérifiez les prénoms.";
+              }
+
+              setMessages(prev => [...prev, { 
+                 id: Date.now().toString() + 'tool', 
+                 role: 'model', 
+                 content: functionResponseText,
+                 isToolCall: true
+             }]);
+
+          } else if (name === "get_financial_summary") {
+              const summary = getFinancialSummary();
+              functionResponseText = `📊 Situation actuelle :\n• Patrimoine Net: ${summary.netWorth.toLocaleString()}€\n• Cashflow du mois: ${summary.cashflow.toLocaleString()}€\n• Trésorerie active.`;
+              setMessages(prev => [...prev, { id: Date.now().toString(), role: 'model', content: functionResponseText }]);
+          
+          } else if (name === "check_budget") {
+              const cat = args.category;
+              const bItem = budget.find(b => b.category.includes(cat as string));
+              if(bItem) {
+                  const remaining = bItem.planned - bItem.actual;
+                  const percent = Math.round((bItem.actual / bItem.planned) * 100);
+                  functionResponseText = `📉 Budget ${bItem.category} :\n• Prévu : ${bItem.planned}€\n• Dépensé : ${bItem.actual}€ (${percent}%)\n• Reste : ${remaining}€`;
+              } else {
+                  functionResponseText = `Je ne trouve pas de budget pour la catégorie ${cat}.`;
+              }
+              setMessages(prev => [...prev, { id: Date.now().toString(), role: 'model', content: functionResponseText }]);
+          }
+        }
+      } else {
+        // Normal text response
+        const text = response.text; 
+        setMessages(prev => [...prev, { id: Date.now().toString(), role: 'model', content: text || "Je n'ai pas de réponse." }]);
+      }
+
+    } catch (error) {
+      console.error("Gemini Error:", error);
+      setMessages(prev => [...prev, { id: Date.now().toString(), role: 'model', content: "Désolé, j'ai eu un problème de connexion avec mon cerveau numérique." }]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleKeyPress = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleSend();
+    }
+  };
+
+  return (
+    <>
+      {/* Floating Button */}
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        className={`fixed bottom-6 right-6 p-4 rounded-full shadow-2xl transition-all duration-300 z-50 flex items-center gap-2 
+          ${isOpen ? 'bg-red-500 rotate-90' : 'bg-slate-900 hover:bg-slate-800'}`}
+      >
+        {isOpen ? <X className="text-white" /> : <MessageCircle className="text-white" />}
+      </button>
+
+      {/* Chat Window */}
+      {isOpen && (
+        <div className="fixed bottom-24 right-6 w-96 max-w-[calc(100vw-3rem)] h-[500px] bg-white rounded-2xl shadow-2xl border border-slate-200 z-50 flex flex-col overflow-hidden animate-fade-in">
+          {/* Header */}
+          <div className="bg-slate-900 p-4 flex items-center gap-3">
+            <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center">
+                <Bot size={18} className="text-white" />
+            </div>
+            <div>
+              <h3 className="text-white font-bold text-sm">Assistant Financy</h3>
+              <p className="text-slate-400 text-xs flex items-center gap-1">
+                <Sparkles size={10} className="text-emerald-400" />
+                Propulsé par Gemini
+              </p>
+            </div>
+          </div>
+
+          {/* Messages Area */}
+          <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50">
+            {messages.map((msg) => (
+              <div
+                key={msg.id}
+                className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+              >
+                <div
+                  className={`max-w-[85%] p-3 rounded-2xl text-sm shadow-sm whitespace-pre-wrap
+                    ${msg.role === 'user' 
+                      ? 'bg-slate-900 text-white rounded-tr-none' 
+                      : msg.isToolCall 
+                        ? 'bg-emerald-50 border border-emerald-100 text-emerald-800 rounded-tl-none italic'
+                        : 'bg-white text-slate-700 border border-slate-100 rounded-tl-none'
+                    }`}
+                >
+                  {msg.content}
+                </div>
+              </div>
+            ))}
+            {isLoading && (
+              <div className="flex justify-start">
+                <div className="bg-white p-3 rounded-2xl rounded-tl-none border border-slate-100 shadow-sm flex items-center gap-2">
+                  <Loader2 size={16} className="animate-spin text-indigo-600" />
+                  <span className="text-xs text-slate-400">Réflexion en cours...</span>
+                </div>
+              </div>
+            )}
+            <div ref={messagesEndRef} />
+          </div>
+
+          {/* Input Area */}
+          <div className="p-3 bg-white border-t border-slate-100">
+            <div className="relative flex items-center">
+              <input
+                type="text"
+                placeholder="Ex: J'ai prêté 20€ à Bob..."
+                className="w-full pl-4 pr-12 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={handleKeyPress}
+                disabled={isLoading}
+              />
+              <button
+                onClick={handleSend}
+                disabled={isLoading || !input.trim()}
+                className="absolute right-2 p-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50 disabled:hover:bg-indigo-600 transition-colors"
+              >
+                <Send size={16} />
+              </button>
+            </div>
+            <p className="text-[10px] text-center text-slate-400 mt-2">
+                L'IA peut faire des erreurs. Vérifiez vos comptes.
+            </p>
+          </div>
+        </div>
+      )}
+    </>
+  );
+};
+
+export default AssistantChat;
+
+
+
+================================================
+FILE: components/FinancialCharts.tsx
+================================================
+
+import React from 'react';
+import { 
+  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, 
+  PieChart, Pie, Cell 
+} from 'recharts';
+import { BudgetItem, Transaction, TransactionType, Asset, Liability } from '../types';
+
+const COLORS = ['#0ea5e9', '#22c55e', '#eab308', '#f97316', '#ef4444', '#8b5cf6', '#6366f1'];
+
+interface BudgetChartProps {
+  budget: BudgetItem[];
+}
+
+export const BudgetChart: React.FC<BudgetChartProps> = ({ budget }) => {
+  return (
+    <div className="h-72 w-full">
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart
+          data={budget}
+          margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
+        >
+          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+          <XAxis dataKey="category" axisLine={false} tickLine={false} />
+          <YAxis axisLine={false} tickLine={false} />
+          <Tooltip 
+            cursor={{fill: '#f1f5f9'}}
+            contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+          />
+          <Legend />
+          <Bar dataKey="planned" name="Budget Prévu" fill="#94a3b8" radius={[4, 4, 0, 0]} />
+          <Bar dataKey="actual" name="Dépensé" fill="#0ea5e9" radius={[4, 4, 0, 0]} />
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+};
+
+interface ExpensesPieChartProps {
+  transactions: Transaction[];
+}
+
+export const ExpensesPieChart: React.FC<ExpensesPieChartProps> = ({ transactions }) => {
+  const expensesByCategory = transactions
+    .filter(t => t.type === TransactionType.EXPENSE)
+    .reduce((acc, curr) => {
+      acc[curr.category] = (acc[curr.category] || 0) + curr.amount;
+      return acc;
+    }, {} as Record<string, number>);
+
+  const data = Object.keys(expensesByCategory).map(key => ({
+    name: key,
+    value: expensesByCategory[key]
+  }));
+
+  return (
+    <div className="h-72 w-full">
+      <ResponsiveContainer width="100%" height="100%">
+        <PieChart>
+          <Pie
+            data={data}
+            cx="50%"
+            cy="50%"
+            innerRadius={60}
+            outerRadius={80}
+            paddingAngle={5}
+            dataKey="value"
+          >
+            {data.map((entry, index) => (
+              <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+            ))}
+          </Pie>
+          <Tooltip 
+             contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+             formatter={(value: number) => [`${value.toLocaleString()} €`, 'Montant']}
+          />
+          <Legend verticalAlign="bottom" height={36}/>
+        </PieChart>
+      </ResponsiveContainer>
+    </div>
+  );
+};
+
+export const AssetsDistributionChart: React.FC<{ assets: Asset[] }> = ({ assets }) => {
+  const assetsByType = assets.reduce((acc, curr) => {
+    acc[curr.type] = (acc[curr.type] || 0) + curr.value;
+    return acc;
+  }, {} as Record<string, number>);
+
+  const data = Object.keys(assetsByType).map(key => ({
+    name: key,
+    value: assetsByType[key]
+  }));
+
+  // Helper to translate Asset Types for display
+  const translateType = (type: string) => {
+    const map: Record<string, string> = {
+      'REAL_ESTATE': 'Immobilier',
+      'VEHICLE': 'Véhicules',
+      'FINANCIAL': 'Financier',
+      'VALUABLE': 'Objets de valeur',
+      'EQUIPMENT': 'Équipement'
+    };
+    return map[type] || type;
+  };
+
+  return (
+    <div className="h-72 w-full">
+      <ResponsiveContainer width="100%" height="100%">
+        <PieChart>
+          <Pie
+            data={data}
+            cx="50%"
+            cy="50%"
+            innerRadius={60}
+            outerRadius={80}
+            paddingAngle={5}
+            dataKey="value"
+            nameKey="name"
+          >
+            {data.map((entry, index) => (
+              <Cell key={`cell-asset-${index}`} fill={COLORS[index % COLORS.length]} />
+            ))}
+          </Pie>
+          <Tooltip 
+            contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+            formatter={(value: number, name: string) => [`${value.toLocaleString()} €`, translateType(name)]}
+          />
+          <Legend formatter={(value) => translateType(value)} verticalAlign="bottom" height={36}/>
+        </PieChart>
+      </ResponsiveContainer>
+    </div>
+  );
+};
+
+export const LiabilitiesDistributionChart: React.FC<{ liabilities: Liability[] }> = ({ liabilities }) => {
+  const data = liabilities.map(l => ({
+    name: l.name,
+    value: l.remainingAmount
+  }));
+
+  return (
+    <div className="h-72 w-full">
+      <ResponsiveContainer width="100%" height="100%">
+        <PieChart>
+          <Pie
+            data={data}
+            cx="50%"
+            cy="50%"
+            innerRadius={60}
+            outerRadius={80}
+            paddingAngle={5}
+            dataKey="value"
+          >
+            {data.map((entry, index) => (
+              <Cell key={`cell-liab-${index}`} fill={COLORS[(index + 2) % COLORS.length]} /> // Offset colors slightly
+            ))}
+          </Pie>
+          <Tooltip 
+             contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+             formatter={(value: number) => [`${value.toLocaleString()} €`, 'Restant dû']}
+          />
+          <Legend verticalAlign="bottom" height={36}/>
+        </PieChart>
+      </ResponsiveContainer>
+    </div>
+  );
+};
+
+interface IncomeVsExpenseChartProps {
+    income: number;
+    expense: number;
+}
+
+export const IncomeVsExpenseChart: React.FC<IncomeVsExpenseChartProps> = ({ income, expense }) => {
+    const data = [
+        { name: 'Revenus', value: income, fill: '#10b981' }, // Emerald-500
+        { name: 'Dépenses', value: expense, fill: '#ef4444' }, // Red-500
+    ];
+
+    return (
+        <div className="h-72 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={data} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                    <XAxis dataKey="name" axisLine={false} tickLine={false} />
+                    <YAxis axisLine={false} tickLine={false} />
+                    <Tooltip 
+                        cursor={{fill: '#f1f5f9'}}
+                        contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+                        formatter={(value: number) => [`${value.toLocaleString()} €`, 'Total']}
+                    />
+                    <Bar dataKey="value" radius={[8, 8, 0, 0]} barSize={80}>
+                        {data.map((entry, index) => (
+                            <Cell key={`cell-${index}`} fill={entry.fill} />
+                        ))}
+                    </Bar>
+                </BarChart>
+            </ResponsiveContainer>
+        </div>
+    );
+};
+
+export const ProjectContributionChart: React.FC<{ data: { name: string; value: number }[] }> = ({ data }) => {
+  return (
+    <div className="h-64 w-full">
+      <ResponsiveContainer width="100%" height="100%">
+        <PieChart>
+          <Pie
+            data={data}
+            cx="50%"
+            cy="50%"
+            innerRadius={40}
+            outerRadius={70}
+            paddingAngle={5}
+            dataKey="value"
+          >
+            {data.map((entry, index) => (
+              <Cell key={`cell-contrib-${index}`} fill={COLORS[index % COLORS.length]} />
+            ))}
+          </Pie>
+          <Tooltip 
+             contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+             formatter={(value: number) => [`${value.toLocaleString()} €`, 'Apport']}
+          />
+          <Legend verticalAlign="bottom" height={36}/>
+        </PieChart>
+      </ResponsiveContainer>
+    </div>
+  );
+};
+
+
+
+================================================
+FILE: components/layout/Sidebar.tsx
+================================================
+
+import React from 'react';
+import { 
+  LayoutDashboard, 
+  Wallet, 
+  FileText, 
+  TrendingUp, 
+  Building2, 
+  PieChart, 
+  Users, 
+  Settings, 
+  LogOut,
+  ChevronRight,
+  ShieldCheck,
+  BookOpen,
+  ArrowLeftRight,
+  FileBarChart
+} from 'lucide-react';
+import { useFamily } from '../../context/FamilyContext';
+
+export enum View {
+  DASHBOARD = 'DASHBOARD',
+  TRANSACTIONS = 'TRANSACTIONS',
+  BILAN = 'BILAN',
+  RESULTAT = 'RESULTAT',
+  REPORTS = 'REPORTS',
+  ASSETS = 'ASSETS',
+  INTERNAL_DEBTS = 'INTERNAL_DEBTS',
+  BUDGET = 'BUDGET',
+  GOVERNANCE = 'GOVERNANCE',
+  SETTINGS = 'SETTINGS',
+  PLAN_COMPTABLE = 'PLAN_COMPTABLE',
+  PROFILE = 'PROFILE',
+}
+
+interface SidebarProps {
+  currentView: View;
+  setCurrentView: (view: View) => void;
+  isOpen: boolean;
+}
+
+const Sidebar: React.FC<SidebarProps> = ({ currentView, setCurrentView, isOpen }) => {
+  const { settings } = useFamily();
+
+  const menuGroups = [
+    {
+      title: "PILOTAGE",
+      items: [
+        { id: View.DASHBOARD, label: 'Tableau de bord', icon: LayoutDashboard },
+        { id: View.REPORTS, label: 'Rapports & Exports', icon: FileBarChart },
+      ]
+    },
+    {
+      title: "COMPTABILITÉ",
+      items: [
+        { id: View.TRANSACTIONS, label: 'Journal', icon: Wallet },
+        { id: View.PLAN_COMPTABLE, label: 'Plan Comptable', icon: BookOpen },
+        { id: View.BILAN, label: 'Bilan', icon: FileText },
+        { id: View.RESULTAT, label: 'Résultat', icon: TrendingUp },
+      ]
+    },
+    {
+      title: "PATRIMOINE",
+      items: [
+        { id: View.ASSETS, label: 'Actifs & Dettes', icon: Building2 },
+        { id: View.INTERNAL_DEBTS, label: 'Dettes Internes', icon: ArrowLeftRight },
+      ]
+    },
+    {
+      title: "GESTION",
+      items: [
+        { id: View.BUDGET, label: 'Budgets & Projets', icon: PieChart },
+        { id: View.GOVERNANCE, label: 'Gouvernance', icon: Users },
+      ]
+    }
+  ];
+
+  const sidebarClasses = `
+    fixed inset-y-0 left-0 z-30 w-64 bg-slate-900 text-slate-300 transform transition-transform duration-300 ease-in-out
+    ${isOpen ? 'translate-x-0' : '-translate-x-full'}
+    md:translate-x-0 md:static md:flex md:flex-col
+  `;
+
+  return (
+    <div className={sidebarClasses}>
+      {/* Brand */}
+      <div className="h-16 flex items-center px-6 border-b border-slate-800 bg-slate-950">
+        <ShieldCheck className="text-emerald-500 mr-2" size={24} />
+        <div>
+          <h1 className="text-white font-bold text-lg tracking-tight">Financy</h1>
+          <p className="text-xs text-slate-500 uppercase tracking-wider truncate max-w-[140px]">{settings.name}</p>
+        </div>
+      </div>
+
+      {/* Navigation */}
+      <nav className="flex-1 overflow-y-auto py-6 px-3 space-y-8">
+        {menuGroups.map((group, groupIdx) => (
+          <div key={groupIdx}>
+            <h3 className="px-3 text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
+              {group.title}
+            </h3>
+            <div className="space-y-1">
+              {group.items.map((item) => {
+                const isActive = currentView === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => setCurrentView(item.id)}
+                    className={`
+                      w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200
+                      ${isActive 
+                        ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-900/20' 
+                        : 'hover:bg-slate-800 hover:text-white group'}
+                    `}
+                  >
+                    <div className="flex items-center gap-3">
+                      <item.icon size={18} className={isActive ? 'text-white' : 'text-slate-400 group-hover:text-white'} />
+                      <span>{item.label}</span>
+                    </div>
+                    {isActive && <ChevronRight size={14} className="text-emerald-200" />}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </nav>
+
+      {/* Bottom Actions */}
+      <div className="p-4 border-t border-slate-800 bg-slate-950">
+        <button 
+          onClick={() => setCurrentView(View.SETTINGS)}
+          className={`flex items-center gap-3 px-3 py-2 w-full rounded-lg text-sm font-medium transition-colors mb-1
+            ${currentView === View.SETTINGS ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800'}
+          `}
+        >
+          <Settings size={18} />
+          <span>Paramètres</span>
+        </button>
+        <button className="flex items-center gap-3 px-3 py-2 w-full rounded-lg text-sm font-medium text-red-400 hover:bg-red-950/30 hover:text-red-300 transition-colors">
+          <LogOut size={18} />
+          <span>Déconnexion</span>
+        </button>
+      </div>
+    </div>
+  );
+};
+
+export default Sidebar;
+
+
+
+================================================
+FILE: components/ui/Modal.tsx
+================================================
+import React, { useEffect } from 'react';
+import { X } from 'lucide-react';
+
+interface ModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  title: string;
+  children: React.ReactNode;
+}
+
+const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children }) => {
+  useEffect(() => {
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    if (isOpen) window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [isOpen, onClose]);
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
+      <div 
+        className="bg-white rounded-xl shadow-2xl w-full max-w-lg overflow-hidden transform transition-all scale-100"
+        onClick={e => e.stopPropagation()}
+      >
+        <div className="flex justify-between items-center p-5 border-b border-slate-100">
+          <h3 className="text-lg font-bold text-slate-800">{title}</h3>
+          <button 
+            onClick={onClose} 
+            className="text-slate-400 hover:text-slate-600 hover:bg-slate-100 p-2 rounded-full transition-colors"
+          >
+            <X size={20} />
+          </button>
+        </div>
+        <div className="p-6 overflow-y-auto max-h-[80vh]">
+          {children}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default Modal;
+
+
+================================================
+FILE: context/FamilyContext.tsx
+================================================
+
+import React, { createContext, useContext, useState, ReactNode } from 'react';
+import { 
+  Transaction, Asset, Member, Liability, BudgetItem, FamilySettings, 
+  TransactionType, Project, Proposal, Vote, ChartOfAccountItem, InternalDebt, Subscription 
+} from '../types';
+import { 
+  MOCK_TRANSACTIONS, MOCK_ASSETS, MOCK_MEMBERS, MOCK_BUDGET, 
+  CURRENT_FAMILY_NAME, MOCK_PROJECTS, MOCK_PROPOSALS, FAMILY_PLAN_COMPTABLE,
+  MOCK_INTERNAL_DEBTS 
+} from '../constants';
+
+interface FamilyState {
+  settings: FamilySettings;
+  currentUser: Member;
+  members: Member[];
+  transactions: Transaction[];
+  assets: Asset[];
+  liabilities: Liability[];
+  internalDebts: InternalDebt[];
+  budget: BudgetItem[];
+  projects: Project[];
+  proposals: Proposal[];
+  chartOfAccounts: ChartOfAccountItem[];
+  subscriptions: Subscription[];
+}
+
+interface FamilyContextType extends FamilyState {
+  addTransaction: (tx: Transaction) => void;
+  addAsset: (asset: Asset) => void;
+  updateSettings: (settings: Partial<FamilySettings>) => void;
+  addProject: (project: Project) => void;
+  updateProject: (id: string, updates: Partial<Project>) => void; // New Action
+  addProposal: (proposal: Proposal) => void;
+  castVote: (proposalId: string, vote: Vote) => void;
+  addAccount: (account: ChartOfAccountItem) => void;
+  updateAccount: (code: string, updates: Partial<ChartOfAccountItem>) => void;
+  addInternalDebt: (debt: InternalDebt) => void;
+  addMember: (member: Member) => void;
+  removeMember: (id: string) => void;
+  updateCurrentUser: (updates: Partial<Member>) => void;
+  addSubscription: (sub: Subscription) => void;
+  getFinancialSummary: () => any;
+}
+
+const FamilyContext = createContext<FamilyContextType | undefined>(undefined);
+
+export const FamilyProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+  // --- State Initialization ---
+  const [settings, setSettings] = useState<FamilySettings>({
+    name: CURRENT_FAMILY_NAME,
+    currency: 'EUR',
+    fiscalYearStart: '01-01'
+  });
+
+  const [members, setMembers] = useState<Member[]>(MOCK_MEMBERS);
+  const [currentUser, setCurrentUser] = useState<Member>(MOCK_MEMBERS[0]); // Mock Logged in user as Alice
+
+  const [transactions, setTransactions] = useState<Transaction[]>(MOCK_TRANSACTIONS);
+  const [assets, setAssets] = useState<Asset[]>(MOCK_ASSETS);
+  
+  const [liabilities, setLiabilities] = useState<Liability[]>([
+    {
+      id: 'l1', name: 'Prêt Immobilier', totalAmount: 300000, remainingAmount: 180000, 
+      monthlyPayment: 1100, interestRate: 1.5, endDate: '2035-05-01', creditor: 'Banque Populaire'
+    }
+  ]);
+
+  const [internalDebts, setInternalDebts] = useState<InternalDebt[]>(MOCK_INTERNAL_DEBTS);
+
+  const [budget, setBudget] = useState<BudgetItem[]>(MOCK_BUDGET);
+  const [projects, setProjects] = useState<Project[]>(MOCK_PROJECTS);
+  const [proposals, setProposals] = useState<Proposal[]>(MOCK_PROPOSALS);
+  const [chartOfAccounts, setChartOfAccounts] = useState<ChartOfAccountItem[]>(FAMILY_PLAN_COMPTABLE);
+  
+  const [subscriptions, setSubscriptions] = useState<Subscription[]>([
+      { id: 'sub1', name: 'Netflix', amount: 17.99, frequency: 'MONTHLY', nextPaymentDate: '2023-11-05', category: 'Loisirs & Vacances', isActive: true },
+      { id: 'sub2', name: 'Assurance Habitation', amount: 45.00, frequency: 'MONTHLY', nextPaymentDate: '2023-11-01', category: 'Logement (Loyer, Eau, Elec)', isActive: true },
+      { id: 'sub3', name: 'Spotify Famille', amount: 14.99, frequency: 'MONTHLY', nextPaymentDate: '2023-11-12', category: 'Loisirs & Vacances', isActive: true },
+  ]);
+
+  // --- Actions ---
+  const addTransaction = (tx: Transaction) => {
+    setTransactions(prev => [tx, ...prev]);
+    
+    // Update Budget Actuals
+    if(tx.type === TransactionType.EXPENSE) {
+       setBudget(prev => prev.map(b => 
+         b.category === tx.category ? { ...b, actual: b.actual + tx.amount } : b
+       ));
+    }
+
+    // Update Project Progress if linked
+    if (tx.projectId) {
+        setProjects(prev => prev.map(p => {
+            if (p.id === tx.projectId) {
+                // If TRANSFER (Saving) or REVENUE -> Add to savedAmount
+                if (tx.type === TransactionType.TRANSFER || tx.type === TransactionType.REVENUE) {
+                    return { ...p, savedAmount: p.savedAmount + tx.amount };
+                }
+            }
+            return p;
+        }));
+    }
+  };
+
+  const addAsset = (asset: Asset) => {
+    setAssets(prev => [...prev, asset]);
+  };
+
+  const updateSettings = (newSettings: Partial<FamilySettings>) => {
+    setSettings(prev => ({ ...prev, ...newSettings }));
+  };
+
+  const addProject = (project: Project) => {
+    setProjects(prev => [...prev, project]);
+  };
+
+  const updateProject = (id: string, updates: Partial<Project>) => {
+    setProjects(prev => prev.map(p => 
+        p.id === id ? { ...p, ...updates } : p
+    ));
+  };
+
+  const addProposal = (proposal: Proposal) => {
+    setProposals(prev => [proposal, ...prev]);
+  };
+
+  const castVote = (proposalId: string, vote: Vote) => {
+    setProposals(prev => prev.map(p => {
+      if (p.id !== proposalId) return p;
+      // Remove existing vote by same member if any
+      const otherVotes = p.votes.filter(v => v.memberId !== vote.memberId);
+      return { ...p, votes: [...otherVotes, vote] };
+    }));
+  };
+
+  const addAccount = (account: ChartOfAccountItem) => {
+    setChartOfAccounts(prev => [...prev, account].sort((a, b) => a.code.localeCompare(b.code)));
+  };
+
+  const updateAccount = (code: string, updates: Partial<ChartOfAccountItem>) => {
+    setChartOfAccounts(prev => prev.map(acc => 
+      acc.code === code ? { ...acc, ...updates } : acc
+    ));
+  };
+
+  const addInternalDebt = (debt: InternalDebt) => {
+    setInternalDebts(prev => [...prev, debt]);
+  };
+
+  const addMember = (member: Member) => {
+    setMembers(prev => [...prev, member]);
+  };
+
+  const removeMember = (id: string) => {
+    setMembers(prev => prev.filter(m => m.id !== id));
+  };
+
+  const updateCurrentUser = (updates: Partial<Member>) => {
+    setCurrentUser(prev => ({ ...prev, ...updates }));
+    setMembers(prev => prev.map(m => m.id === currentUser.id ? { ...m, ...updates } : m));
+  };
+
+  const addSubscription = (sub: Subscription) => {
+      setSubscriptions(prev => [...prev, sub]);
+  };
+
+  // --- Computed Logic (Selectors) ---
+  const getFinancialSummary = () => {
+    const totalAssetsVal = assets.reduce((sum, a) => sum + a.value, 0);
+    const totalLiabilitiesVal = liabilities.reduce((sum, l) => sum + l.remainingAmount, 0);
+    const netWorth = totalAssetsVal - totalLiabilitiesVal;
+
+    const monthlyIncome = transactions
+      .filter(t => t.type === TransactionType.REVENUE)
+      .reduce((sum, t) => sum + t.amount, 0);
+      
+    const monthlyExpenses = transactions
+      .filter(t => t.type === TransactionType.EXPENSE)
+      .reduce((sum, t) => sum + t.amount, 0);
+
+    return {
+      totalAssets: totalAssetsVal,
+      totalLiabilities: totalLiabilitiesVal,
+      netWorth,
+      monthlyIncome,
+      monthlyExpenses,
+      cashflow: monthlyIncome - monthlyExpenses
+    };
+  };
+
+  const value = {
+    settings,
+    currentUser,
+    members,
+    transactions,
+    assets,
+    liabilities,
+    internalDebts,
+    budget,
+    projects,
+    proposals,
+    chartOfAccounts,
+    subscriptions,
+    addTransaction,
+    addAsset,
+    updateSettings,
+    addProject,
+    updateProject,
+    addProposal,
+    castVote,
+    addAccount,
+    updateAccount,
+    addInternalDebt,
+    addMember,
+    removeMember,
+    updateCurrentUser,
+    addSubscription,
+    getFinancialSummary
+  };
+
+  return <FamilyContext.Provider value={value}>{children}</FamilyContext.Provider>;
+};
+
+export const useFamily = () => {
+  const context = useContext(FamilyContext);
+  if (!context) {
+    throw new Error('useFamily must be used within a FamilyProvider');
+  }
+  return context;
+};
+
+
